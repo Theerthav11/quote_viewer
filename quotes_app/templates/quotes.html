@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quotes Viewer</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      color: #333;
+      margin: 20px 0;
+      font-size: 2.5rem;
+      text-shadow: 1px 1px 2px #fff;
+    }
+
+    .container {
+      background: #fff;
+      padding: 25px;
+      border-radius: 15px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+      width: 80%;
+      max-width: 800px;
+      margin-bottom: 30px;
+    }
+
+    .form-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      background: #4CAF50;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    .quotes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .quote-card {
+      background: #fdfdfd;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+      position: relative;
+      transition: transform 0.2s;
+    }
+
+    .quote-card:hover {
+      transform: scale(1.02);
+    }
+
+    .quote-text {
+      font-style: italic;
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+      color: #444;
+    }
+
+    .quote-author {
+      font-weight: bold;
+      color: #666;
+    }
+
+    .actions {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 5px;
+    }
+
+    .actions button {
+      background: #e74c3c;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .actions button.update {
+      background: #3498db;
+    }
+
+    .actions button:hover {
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>✨ Quotes Viewer ✨</h1>
+
+  <div class="container">
+    <h2>Add a New Quote</h2>
+    <div class="form-group">
+      <input type="text" id="content" placeholder="Enter quote...">
+      <input type="text" id="author" placeholder="Enter author...">
+      <button onclick="addQuote()">Add</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <h2>All Quotes</h2>
+    <div id="quotesList" class="quotes"></div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000/api/quotes/";
+
+    // Fetch all quotes
+    async function fetchQuotes() {
+      const res = await fetch(API_URL);
+      const quotes = await res.json();
+      const list = document.getElementById("quotesList");
+      list.innerHTML = "";
+      quotes.forEach(q => {
+        list.innerHTML += `
+          <div class="quote-card">
+            <div class="actions">
+              <button onclick="deleteQuote(${q.id})">Delete</button>
+              <button class="update" onclick="updateQuote(${q.id}, '${q.content}', '${q.author}')">Update</button>
+            </div>
+            <p class="quote-text">"${q.content}"</p>
+            <p class="quote-author">- ${q.author}</p>
+          </div>
+        `;
+      });
+    }
+
+    // Add a new quote
+    async function addQuote() {
+      const content = document.getElementById("content").value;
+      const author = document.getElementById("author").value;
+
+      if (!content || !author) {
+        alert("Please enter both content and author!");
+        return;
+      }
+
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content, author })
+      });
+
+      document.getElementById("content").value = "";
+      document.getElementById("author").value = "";
+      fetchQuotes();
+    }
+
+    // Delete a quote
+    async function deleteQuote(id) {
+      await fetch(`${API_URL}${id}/`, { method: "DELETE" });
+      fetchQuotes();
+    }
+
+    // Update a quote
+    async function updateQuote(id, oldContent, oldAuthor) {
+      const content = prompt("Edit Quote:", oldContent);
+      const author = prompt("Edit Author:", oldAuthor);
+
+      if (content && author) {
+        await fetch(`${API_URL}${id}/`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content, author })
+        });
+        fetchQuotes();
+      }
+    }
+
+    // Load quotes on page load
+    fetchQuotes();
+  </script>
+
+</body>
+</html>
